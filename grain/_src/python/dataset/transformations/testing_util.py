@@ -571,6 +571,7 @@ class BaseFirstFitPackIterDatasetTest(parameterized.TestCase):
         kwargs=self.kwargs,
     )
 
+  @np.errstate(divide="raise", invalid="raise")
   def test_pack_sequences_length_epoch_aware_shuffle_bins_with_epoch0(self):
     # This test guards against divide by zero errors.
     input_elements = [

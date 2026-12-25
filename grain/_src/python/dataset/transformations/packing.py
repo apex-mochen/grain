@@ -135,8 +135,8 @@ class PackingDatasetIterator(dataset.DatasetIterator):
           for row in self._packed_batch[self._shuffle_bins_group_by_feature]  # pyrefly: ignore[unsupported-operation]
       ]
       average_group_per_row = [
-          # nan_to_num is for the divide by zero case.
-          np.nan_to_num(np.sum(s) / np.count_nonzero(s), nan=0.0)
+          # All-zero rows have a group score of zero.
+          np.nan_to_num(np.sum(s) / max(1, np.count_nonzero(s)), nan=0.0)
           for s in unique_groups_in_row
       ]
       tuples_to_sort = [
