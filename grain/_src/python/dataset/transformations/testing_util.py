@@ -1439,6 +1439,21 @@ class BaseFirstFitPackIterDatasetTest(parameterized.TestCase):
           max_sequences_per_bin=max_sequences_per_bin,
       )
 
+  def test_pack_alignment_numpy_integer_does_not_overflow(self):
+    elements = [{"inputs": np.arange(1, 254)}, {"inputs": np.array([254])}]
+    ds = self.packer_cls(
+        source.SourceMapDataset(elements).to_iter_dataset(),  # pyrefly: ignore[bad-argument-type]
+        length_struct={"inputs": 260},
+        num_packing_bins=1,
+        shuffle_bins=False,
+        pack_alignment_struct={"inputs": np.uint8(4)},
+        **self.kwargs,
+    )
+    (row,) = list(ds)
+    np.testing.assert_array_equal(
+        row["inputs"], [*range(1, 254), 0, 0, 0, 254, 0, 0, 0]
+    )
+
   @parameterized.parameters(-2, 0, 0.5, 1.5)
   def test_pack_alignment_invalid(self, alignment):
     with self.assertRaisesRegex(ValueError, "pack_alignment_struct"):

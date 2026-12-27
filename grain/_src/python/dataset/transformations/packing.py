@@ -312,18 +312,24 @@ class PackIterDataset(dataset.IterDataset):
     self._shuffle_bins = shuffle_bins
     self._shuffle_bins_group_by_feature = shuffle_bins_group_by_feature
     self._meta_features = meta_features
-    self._pack_alignment_struct = pack_alignment_struct
     self._padding_struct = padding_struct
     self._max_sequences_per_bin = max_sequences_per_bin
 
-    if pack_alignment_struct is not None:
-      for alignment in tree_lib.flatten(pack_alignment_struct):
-        # Invalid alignment can move the write offset backwards.
-        if alignment <= 0 or alignment % 1 != 0:
-          raise ValueError(
-              "`pack_alignment_struct` values must be positive integers,"
-              f" but got {alignment}."
-          )
+    def validate_alignment(alignment):
+      # Invalid alignment can move the write offset backwards.
+      if alignment <= 0 or alignment % 1 != 0:
+        raise ValueError(
+            "`pack_alignment_struct` values must be positive integers,"
+            f" but got {alignment}."
+        )
+      # Avoid fixed-width NumPy overflow when rounding up the write offset.
+      return int(alignment)
+
+    self._pack_alignment_struct = (
+        tree_lib.map_structure(validate_alignment, pack_alignment_struct)
+        if pack_alignment_struct is not None
+        else None
+    )
 
     if max_sequences_per_bin is not None and max_sequences_per_bin <= 0:
       raise ValueError(
