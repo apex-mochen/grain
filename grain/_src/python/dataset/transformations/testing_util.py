@@ -1439,6 +1439,16 @@ class BaseFirstFitPackIterDatasetTest(parameterized.TestCase):
           max_sequences_per_bin=max_sequences_per_bin,
       )
 
+  @parameterized.parameters(-2, 0, 0.5, 1.5)
+  def test_pack_alignment_invalid(self, alignment):
+    with self.assertRaisesRegex(ValueError, "pack_alignment_struct"):
+      self.packer_cls(
+          source.SourceMapDataset([]).to_iter_dataset(),  # pyrefly: ignore[bad-argument-type]
+          length_struct={"inputs": 8, "targets": 8},
+          num_packing_bins=2,
+          pack_alignment_struct={"inputs": 1, "targets": alignment},
+      )
+
   def test_pack_sequences_with_zeros(self):
     input_elements = [
         {

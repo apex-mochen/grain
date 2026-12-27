@@ -61,7 +61,7 @@ class PackingDatasetIterator(dataset.DatasetIterator):
       shuffle_bins: Whether to shuffle bins after packing.
       shuffle_bins_group_by_feature: Feature to group by for shuffling.
       meta_features: Meta features that do not require packing.
-      pack_alignment_struct: Optional per-feature alignment values.
+      pack_alignment_struct: Optional positive integer alignment per feature.
       padding_struct: Optional per-feature padding values.
       max_sequences_per_bin: Optional maximum number of input sequences that can
         be packed into a bin
@@ -299,7 +299,7 @@ class PackIterDataset(dataset.IterDataset):
         to target length) or non-sequence meta-features (if not present in
         `length_struct`, returned as a list of meta-features from the packed
         examples in each bin).
-      pack_alignment_struct: Optional per-feature alignment values.
+      pack_alignment_struct: Optional positive integer alignment per feature.
       padding_struct: Optional per-feature padding values.
       max_sequences_per_bin: Optional maximum number of input sequences that can
         be packed into a bin
@@ -315,6 +315,15 @@ class PackIterDataset(dataset.IterDataset):
     self._pack_alignment_struct = pack_alignment_struct
     self._padding_struct = padding_struct
     self._max_sequences_per_bin = max_sequences_per_bin
+
+    if pack_alignment_struct is not None:
+      for alignment in tree_lib.flatten(pack_alignment_struct):
+        # Invalid alignment can move the write offset backwards.
+        if alignment <= 0 or alignment % 1 != 0:
+          raise ValueError(
+              "`pack_alignment_struct` values must be positive integers,"
+              f" but got {alignment}."
+          )
 
     if max_sequences_per_bin is not None and max_sequences_per_bin <= 0:
       raise ValueError(
@@ -420,7 +429,7 @@ class FirstFitPackIterDataset(PackIterDataset):
         to target length) or non-sequence meta-features (if not present in
         `length_struct`, returned as a list of meta-features from the packed
         examples in each bin).
-      pack_alignment_struct: Optional per-feature alignment values.
+      pack_alignment_struct: Optional positive integer alignment per feature.
       padding_struct: Optional per-feature padding values.
       max_sequences_per_bin: Optional maximum number of input sequences that can
         be packed into a bin
@@ -518,7 +527,7 @@ class BestFitPackIterDataset(PackIterDataset):
         to target length) or non-sequence meta-features (if not present in
         `length_struct`, returned as a list of meta-features from the packed
         examples in each bin).
-      pack_alignment_struct: Optional per-feature alignment values.
+      pack_alignment_struct: Optional positive integer alignment per feature.
       padding_struct: Optional per-feature padding values.
       max_sequences_per_bin: Optional maximum number of input sequences that can
         be packed into a bin
