@@ -204,8 +204,9 @@ class PackedBatch(abc.ABC, Generic[_T]):
     if pack_alignment_struct is None:
       self._pack_alignments = tree_lib.map_structure(lambda x: 1, length_struct)
     else:
-      self._pack_alignments = tree_lib.map_structure(
-          lambda x: x, pack_alignment_struct
+      # Match the feature order used by the flattened output buffers.
+      self._pack_alignments = tree_lib.map_structure_up_to(
+          length_struct, lambda x: x, pack_alignment_struct
       )
 
     def _make_first_free_cell_per_row_buffer(_):
