@@ -1369,6 +1369,23 @@ class BaseFirstFitPackIterDatasetTest(parameterized.TestCase):
         num_packing_bins=num_packing_bins,
     )
 
+  def test_pack_alignment_follows_feature_keys(self):
+    elements = [
+        collections.OrderedDict(a=np.array([i]), b=np.array([i]))
+        for i in (1, 2)
+    ]
+    ds = self.packer_cls(
+        source.SourceMapDataset(elements).to_iter_dataset(),  # pyrefly: ignore[bad-argument-type]
+        length_struct=collections.OrderedDict(a=8, b=8),
+        pack_alignment_struct=collections.OrderedDict(b=4, a=1),
+        num_packing_bins=1,
+        shuffle_bins=False,
+        **self.kwargs,
+    )
+    (row,) = list(ds)
+    np.testing.assert_array_equal(row["a"], [1, 2, 0, 0, 0, 0, 0, 0])
+    np.testing.assert_array_equal(row["b"], [1, 0, 0, 0, 2, 0, 0, 0])
+
   def test_pack_max_sequences_per_bin(self):
     input_elements = [
         {
@@ -1439,23 +1456,6 @@ class BaseFirstFitPackIterDatasetTest(parameterized.TestCase):
           num_packing_bins=2,
           max_sequences_per_bin=max_sequences_per_bin,
       )
-
-  def test_pack_alignment_follows_feature_keys(self):
-    elements = [
-        collections.OrderedDict(a=np.array([i]), b=np.array([i]))
-        for i in (1, 2)
-    ]
-    ds = self.packer_cls(
-        source.SourceMapDataset(elements).to_iter_dataset(),  # pyrefly: ignore[bad-argument-type]
-        length_struct=collections.OrderedDict(a=8, b=8),
-        pack_alignment_struct=collections.OrderedDict(b=4, a=1),
-        num_packing_bins=1,
-        shuffle_bins=False,
-        **self.kwargs,
-    )
-    (row,) = list(ds)
-    np.testing.assert_array_equal(row["a"], [1, 2, 0, 0, 0, 0, 0, 0])
-    np.testing.assert_array_equal(row["b"], [1, 0, 0, 0, 2, 0, 0, 0])
 
   def test_pack_sequences_with_zeros(self):
     input_elements = [
